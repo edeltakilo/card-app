@@ -1,0 +1,81 @@
+<!-- 360° business card viewer. To use a different card, change data-front and data-back to the image URLs. -->
+<div class="hs360" data-front="https://YOUR-SITE.com/hs-card-front.jpg" data-back="https://YOUR-SITE.com/hs-card-back.jpg" data-alt-front="Front of business card" data-alt-back="Back of business card"></div>
+<style>
+.hs360{position:relative;width:100%;display:flex;justify-content:center;padding:36px 0 48px;margin:0;box-sizing:border-box;perspective:1400px;background:transparent;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:-6px}
+.hs360:active{cursor:grabbing}
+.hs360:focus-visible{outline:3px solid #0ab9ee}
+.hs360 .w{position:relative;width:min(84%,540px)}
+.hs360 .c{--t:5px;position:relative;width:100%;aspect-ratio:var(--ar,1.641);transform-style:preserve-3d;will-change:transform}
+.hs360 .f,.hs360 .e{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.hs360 .f{inset:0;border-radius:6px;overflow:hidden;background:#fff}
+.hs360 .f img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;-webkit-user-drag:none;margin:0;max-width:none;border:0;border-radius:0;box-shadow:none}
+.hs360 .f::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent calc(var(--gx,50%) - 22%),rgba(255,255,255,.3) var(--gx,50%),transparent calc(var(--gx,50%) + 22%));pointer-events:none}
+.hs360 .fr{transform:translateZ(calc(var(--t)/2))}
+.hs360 .bk{transform:rotateY(180deg) translateZ(calc(var(--t)/2))}
+.hs360 .e{background:#dfe5f0}
+.hs360 .el,.hs360 .er{width:var(--t);height:var(--h);left:50%;top:50%;margin:calc(var(--h)/-2) 0 0 calc(var(--t)/-2)}
+.hs360 .el{transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.hs360 .er{transform:rotateY(90deg) translateZ(calc(var(--w)/2))}
+.hs360 .et,.hs360 .eb{width:var(--w);height:var(--t);left:50%;top:50%;margin:calc(var(--t)/-2) 0 0 calc(var(--w)/-2)}
+.hs360 .et{transform:rotateX(90deg) translateZ(calc(var(--h)/2))}
+.hs360 .eb{transform:rotateX(-90deg) translateZ(calc(var(--h)/2))}
+.hs360 .s{position:absolute;left:10%;right:10%;bottom:-34px;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(4,20,70,.4),transparent 70%);filter:blur(6px)}
+</style>
+<script>
+(function(){
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+function init(el){
+if(el.getAttribute('data-ready'))return;el.setAttribute('data-ready','1');
+el.innerHTML='<div class="w"><div class="c"><div class="e el"></div><div class="e er"></div><div class="e et"></div><div class="e eb"></div><div class="f fr"><img alt=""></div><div class="f bk"><img alt=""></div></div><div class="s"></div></div>';
+var w=el.firstChild,c=w.firstChild,s=w.lastChild,im=c.querySelectorAll('img');
+im[0].src=el.getAttribute('data-front');im[0].alt=el.getAttribute('data-alt-front')||'';
+im[1].src=el.getAttribute('data-back');im[1].alt=el.getAttribute('data-alt-back')||'';
+el.setAttribute('tabindex','0');el.setAttribute('role','group');
+el.setAttribute('aria-label','Business card. Drag or use the arrow keys to rotate it. Double-click or press Space to flip it.');
+im[0].onload=function(){if(im[0].naturalWidth)c.style.setProperty('--ar',im[0].naturalWidth/im[0].naturalHeight);size()};
+function size(){c.style.setProperty('--w',c.offsetWidth+'px');c.style.setProperty('--h',c.offsetHeight+'px')}
+var ry=-28,rx=9,vy=0,vx=0,drag=false,auto=el.getAttribute('data-autospin')!=='false'&&!reduce,anim=null,lx=0,ly=0,lt=0,vis=true;
+function render(){
+c.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)';
+var r=ry*Math.PI/180;
+c.style.setProperty('--gx',(50+Math.sin(r)*70)+'%');
+s.style.transform='scaleX('+(.5+.5*Math.abs(Math.cos(r)))+')';
+}
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function flip(){auto=false;vy=vx=0;var t=(Math.round(ry/180)+1)*180;
+if(reduce){ry=t;rx=0;anim=null;return}
+anim={y0:ry,x0:rx,y1:t,x1:0,t0:performance.now(),d:750}}
+function tick(now){
+requestAnimationFrame(tick);
+if(!vis)return;
+if(anim){var p=clamp((now-anim.t0)/anim.d,0,1),e=ease(p);ry=anim.y0+(anim.y1-anim.y0)*e;rx=anim.x0+(anim.x1-anim.x0)*e;if(p>=1)anim=null}
+else if(!drag){
+ry+=vy;rx=clamp(rx+vx,-40,40);vy*=.94;vx*=.9;
+if(Math.abs(vy)<.05)vy=0;if(Math.abs(vx)<.05)vx=0;
+if(auto&&!vy){ry+=.35;rx+=(9-rx)*.02}
+}
+render()}
+el.addEventListener('pointerdown',function(e){drag=true;anim=null;auto=false;vy=vx=0;lx=e.clientX;ly=e.clientY;lt=performance.now();try{el.setPointerCapture(e.pointerId)}catch(x){}});
+el.addEventListener('pointermove',function(e){if(!drag)return;
+var dx=e.clientX-lx,dy=e.clientY-ly,dt=Math.max(1,performance.now()-lt);
+ry+=dx*.45;rx=clamp(rx-dy*.3,-40,40);
+vy=dx*.45*(16/dt);vx=-dy*.3*(16/dt);lx=e.clientX;ly=e.clientY;lt=performance.now()});
+function up(){if(!drag)return;drag=false;if(performance.now()-lt>80)vy=vx=0;vy=clamp(vy,-25,25)}
+el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+el.addEventListener('dblclick',flip);
+el.addEventListener('keydown',function(e){var k=e.key;
+if(k==='ArrowLeft'){auto=false;anim=null;vy=-6}
+else if(k==='ArrowRight'){auto=false;anim=null;vy=6}
+else if(k==='ArrowUp'){anim=null;vx=3}
+else if(k==='ArrowDown'){anim=null;vx=-3}
+else if(k===' '||k==='Enter'){flip()}
+else return;
+e.preventDefault()});
+if(window.IntersectionObserver)new IntersectionObserver(function(a){vis=a[0].isIntersecting},{threshold:0}).observe(el);
+if(window.ResizeObserver)new ResizeObserver(size).observe(c);else window.addEventListener('resize',size);
+size();render();requestAnimationFrame(tick)}
+function boot(){var l=document.querySelectorAll('.hs360');for(var i=0;i<l.length;i++)init(l[i])}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
